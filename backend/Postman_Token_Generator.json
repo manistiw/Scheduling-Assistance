@@ -1,0 +1,257 @@
+{
+  "info": {
+    "_postman_id": "token-generator",
+    "name": "Token Generator",
+    "description": "Generate JWT tokens for all employees and store in global variables",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Generate Employee 1 Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const jsonData = pm.response.json();",
+              "  pm.globals.set('employee1token', jsonData.token);",
+              "  console.log('Employee 1 token stored: ' + jsonData.token.substring(0, 20) + '...');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"employeeId\": \"EMP001\", \"role\": \"EMPLOYEE\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/generate-token",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "generate-token"]
+        }
+      }
+    },
+    {
+      "name": "Generate Employee 2 Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const jsonData = pm.response.json();",
+              "  pm.globals.set('employee2token', jsonData.token);",
+              "  console.log('Employee 2 token stored: ' + jsonData.token.substring(0, 20) + '...');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"employeeId\": \"EMP002\", \"role\": \"EMPLOYEE\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/generate-token",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "generate-token"]
+        }
+      }
+    },
+    {
+      "name": "Generate Employee 3 Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const jsonData = pm.response.json();",
+              "  pm.globals.set('employee3token', jsonData.token);",
+              "  console.log('Employee 3 token stored: ' + jsonData.token.substring(0, 20) + '...');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"employeeId\": \"EMP003\", \"role\": \"EMPLOYEE\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/generate-token",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "generate-token"]
+        }
+      }
+    },
+    {
+      "name": "Generate Employee 4 Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const jsonData = pm.response.json();",
+              "  pm.globals.set('employee4token', jsonData.token);",
+              "  console.log('Employee 4 token stored: ' + jsonData.token.substring(0, 20) + '...');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"employeeId\": \"EMP004\", \"role\": \"EMPLOYEE\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/generate-token",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "generate-token"]
+        }
+      }
+    },
+    {
+      "name": "Generate Employee 5 Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const jsonData = pm.response.json();",
+              "  pm.globals.set('employee5token', jsonData.token);",
+              "  console.log('Employee 5 token stored: ' + jsonData.token.substring(0, 20) + '...');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"employeeId\": \"EMP005\", \"role\": \"ADMIN\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/generate-token",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "generate-token"]
+        }
+      }
+    },
+    {
+      "name": "Generate Employee 6 Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const jsonData = pm.response.json();",
+              "  pm.globals.set('employee6token', jsonData.token);",
+              "  console.log('Employee 6 token stored: ' + jsonData.token.substring(0, 20) + '...');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"employeeId\": \"EMP006\", \"role\": \"EMPLOYEE\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/generate-token",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "generate-token"]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "employee1token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employee2token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employee3token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employee4token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employee5token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employee6token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

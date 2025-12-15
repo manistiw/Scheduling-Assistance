@@ -1,0 +1,545 @@
+{
+  "info": {
+    "_postman_id": "schedule-api-collection",
+    "name": "Shift Scheduling - Schedule Management API",
+    "description": "Postman collection for Schedule Management endpoints including planning and schedule retrieval",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication & Tokens",
+      "item": [
+        {
+          "name": "Generate Admin Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const token = \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbXBsb3llZUlkIjoiRU1QMDA1Iiwicm9sZSI6IkFETUlOIiwiaWF0IjoxNzY1NzE1ODMzLCJleHAiOjE3NjU4MDIyMzN9.BVm-6i205IPpmjwfGFmsZ1xqT7uDI_4y8EuAhsuCv1Q\";",
+                  "pm.environment.set('adminToken', token);",
+                  "console.log('Admin token set in environment');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Generate Employee Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const token = \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbXBsb3llZUlkIjoiRU1QMDAxIiwicm9sZSI6IkVNUExPWUVFIiwiaWF0IjoxNzY1NzE1ODMzLCJleHAiOjE3NjU4MDIyMzN9.JDwjMqWf2zU3C8AZvjMCueBxrGdTVHfmR2iRdsnqPMg\";",
+                  "pm.environment.set('employeeToken', token);",
+                  "console.log('Employee token set in environment');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Planning Endpoints",
+      "item": [
+        {
+          "name": "Create Schedule (Admin Only)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Set test date to tomorrow",
+                  "const tomorrow = new Date();",
+                  "tomorrow.setDate(tomorrow.getDate() + 1);",
+                  "const dateStr = tomorrow.toISOString().split('T')[0];",
+                  "pm.environment.set('testDate', dateStr);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Check if schedule was created successfully",
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const jsonData = pm.response.json();",
+                  "  pm.environment.set('scheduleDate', jsonData.date);",
+                  "  console.log('Schedule created for date: ' + jsonData.date);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{testDate}}\",\n  \"effectiveMoment\": null,\n  \"assignments\": [\n    {\n      \"shiftId\": 1,\n      \"employeeIds\": [\"EMP001\", \"EMP002\"]\n    },\n    {\n      \"shiftId\": 2,\n      \"employeeIds\": [\"EMP003\", \"EMP004\"]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/planning/assign",
+              "host": ["{{baseUrl}}"],
+              "path": ["planning", "assign"]
+            }
+          },
+          "description": "Create a new schedule for a specific date with employee assignments to shifts. IMPORTANT: Employees MUST have wishes for the date/shift to be assigned (no wish = no assignment). Even using employeeIds mode requires wishes. effectiveMoment controls locking: null=always editable, future timestamp=locks at that time, past timestamp=already locked. Admin only."
+        },
+        {
+          "name": "Create Schedule - Insufficient Staff",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Set test date",
+                  "const date = new Date();",
+                  "date.setDate(date.getDate() + 2);",
+                  "const dateStr = date.toISOString().split('T')[0];",
+                  "pm.environment.set('testDate2', dateStr);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{testDate2}}\",\n  \"effectiveMoment\": null,\n  \"assignments\": [\n    {\n      \"shiftId\": 1,\n      \"employeeIds\": [\"EMP001\"]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/planning/assign",
+              "host": ["{{baseUrl}}"],
+              "path": ["planning", "assign"]
+            }
+          },
+          "description": "Attempt to create schedule with insufficient employees. Shift 1 requires 2 employees but only 1 provided. Should fail with validation error."
+        },
+        {
+          "name": "Create Schedule - Unauthorized (Employee)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2025-12-25\",\n  \"effectiveMoment\": null,\n  \"assignments\": [\n    {\n      \"shiftId\": 1,\n      \"employeeIds\": [\"EMP001\", \"EMP002\"]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/planning/assign",
+              "host": ["{{baseUrl}}"],
+              "path": ["planning", "assign"]
+            }
+          },
+          "description": "Non-admin employee attempting to create schedule. Should return 403 Forbidden with admin-required message."
+        },
+        {
+          "name": "3a. Create Schedule from Wishes (NEW)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Set test date to 20 days from now",
+                  "const futureDate = new Date();",
+                  "futureDate.setDate(futureDate.getDate() + 20);",
+                  "const dateStr = futureDate.toISOString().split('T')[0];",
+                  "pm.environment.set('wishTestDate', dateStr);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{wishTestDate}}\",\n  \"effectiveMoment\": null,\n  \"assignments\": [\n    {\n      \"shiftId\": 1,\n      \"wishIds\": [\n        \"wish-uuid-1\",\n        \"wish-uuid-2\"\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/planning/assign",
+              "host": ["{{baseUrl}}"],
+              "path": ["planning", "assign"]
+            },
+            "description": "Create schedule using employee WISHES instead of direct employee IDs. Response will include wishId in the employee objects. This allows admins to create schedules based on employee preferences. IMPORTANT: Employees MUST have wishes to be assigned (no wish = no assignment). First get wishes via GET /wishes, then use those wish UUIDs here. Response will show: { shiftId, employees: [{id, name, role, createdAt, wishId}] }"
+          },
+          "response": []
+        },
+        {
+          "name": "3b. Get Wishes for Scheduling",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wishes?date={{wishTestDate}}&shiftId=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["wishes"],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{wishTestDate}}"
+                },
+                {
+                  "key": "shiftId",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Admin retrieves all wishes for a specific date and shift to see employee preferences before creating schedule. Use the returned wishIds in the 'Create Schedule from Wishes' request."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Schedule",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Use previously set test date",
+                  "const testDate = pm.environment.get('testDate');",
+                  "if (!testDate) {",
+                  "  const date = new Date();",
+                  "  date.setDate(date.getDate() + 3);",
+                  "  const dateStr = date.toISOString().split('T')[0];",
+                  "  pm.environment.set('updateTestDate', dateStr);",
+                  "} else {",
+                  "  pm.environment.set('updateTestDate', testDate);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignments\": [\n    {\n      \"shiftId\": 1,\n      \"employeeIds\": [\"EMP002\", \"EMP003\"]\n    },\n    {\n      \"shiftId\": 2,\n      \"employeeIds\": [\"EMP001\", \"EMP004\"]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/planning/assign/{{updateTestDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["planning", "assign", "{{updateTestDate}}"]
+            }
+          },
+          "description": "Update an existing schedule for a specific date. Changes employee assignments to shifts."
+        },
+        {
+          "name": "Create Schedule - With Future Lock (effectiveMoment)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Set test date to 5 days from now",
+                  "const testDate = new Date();",
+                  "testDate.setDate(testDate.getDate() + 5);",
+                  "const dateStr = testDate.toISOString().split('T')[0];",
+                  "pm.environment.set('lockTestDate', dateStr);",
+                  "",
+                  "// Set effective moment to 7 days from now (schedule locks then)",
+                  "const effectiveTime = new Date();",
+                  "effectiveTime.setDate(effectiveTime.getDate() + 7);",
+                  "pm.environment.set('futureEffectiveTime', effectiveTime.toISOString());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{lockTestDate}}\",\n  \"effectiveMoment\": \"{{futureEffectiveTime}}\",\n  \"assignments\": [\n    {\n      \"shiftId\": 1,\n      \"employeeIds\": [\"EMP001\", \"EMP002\"]\n    },\n    {\n      \"shiftId\": 2,\n      \"employeeIds\": [\"EMP003\", \"EMP004\"]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/planning/assign",
+              "host": ["{{baseUrl}}"],
+              "path": ["planning", "assign"]
+            }
+          },
+          "description": "Create a schedule with a future effectiveMoment, which locks the schedule at that time. Schedule can be updated until the effective moment is reached. null = always editable, future timestamp = locks at that time."
+        },
+        {
+          "name": "Bulk Create Schedules",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"schedules\": [\n    {\n      \"date\": \"2025-12-26\",\n      \"assignments\": [\n        {\n          \"shiftId\": 1,\n          \"employeeIds\": [\"EMP001\", \"EMP002\"]\n        }\n      ]\n    },\n    {\n      \"date\": \"2025-12-27\",\n      \"assignments\": [\n        {\n          \"shiftId\": 1,\n          \"employeeIds\": [\"EMP003\", \"EMP004\"]\n        }\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/planning/bulk-assign",
+              "host": ["{{baseUrl}}"],
+              "path": ["planning", "bulk-assign"]
+            }
+          },
+          "description": "Create multiple schedules for different dates in a single request. Each schedule can have multiple shift assignments."
+        }
+      ]
+    },
+    {
+      "name": "Schedule Retrieval",
+      "item": [
+        {
+          "name": "Get Schedule for Date",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Use test date if available, otherwise set to tomorrow",
+                  "let testDate = pm.environment.get('testDate');",
+                  "if (!testDate) {",
+                  "  const date = new Date();",
+                  "  date.setDate(date.getDate() + 1);",
+                  "  testDate = date.toISOString().split('T')[0];",
+                  "}",
+                  "pm.environment.set('scheduleQueryDate', testDate);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/schedule/{{scheduleQueryDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["schedule", "{{scheduleQueryDate}}"]
+            }
+          },
+          "description": "Retrieve schedule for a specific date. Returns all shift assignments and employee details."
+        },
+        {
+          "name": "Get Schedule - Current Date",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/schedule/2025-12-26",
+              "host": ["{{baseUrl}}"],
+              "path": ["schedule", "2025-12-26"]
+            }
+          },
+          "description": "Get schedule for a specific date (example: 2025-12-26). Shows all shifts and assigned employees for that day."
+        }
+      ]
+    },
+    {
+      "name": "Staffing Requirements",
+      "item": [
+        {
+          "name": "Get Staffing Requirements for Date",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shift-requirements/2025-12-26",
+              "host": ["{{baseUrl}}"],
+              "path": ["shift-requirements", "2025-12-26"]
+            }
+          },
+          "description": "Get staffing requirements (number of employees needed) for each shift on a specific date."
+        },
+        {
+          "name": "Set Staffing Requirements",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requirements\": [\n    {\n      \"shiftId\": 1,\n      \"requiredCount\": 3\n    },\n    {\n      \"shiftId\": 2,\n      \"requiredCount\": 2\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/shift-requirements/2025-12-28",
+              "host": ["{{baseUrl}}"],
+              "path": ["shift-requirements", "2025-12-28"]
+            }
+          },
+          "description": "Set staffing requirements for different shifts on a specific date. Specifies how many employees are needed per shift."
+        }
+      ]
+    },
+    {
+      "name": "Shifts Reference",
+      "item": [
+        {
+          "name": "Get All Shifts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": ["{{baseUrl}}"],
+              "path": ["shifts"]
+            }
+          },
+          "description": "Get list of all available shifts with their details. Use shiftIds from this endpoint when creating schedules."
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employeeToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "testDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "testDate2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "updateTestDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scheduleQueryDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scheduleDate",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

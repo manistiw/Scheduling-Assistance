@@ -1,0 +1,682 @@
+openapi: 3.0.1
+info:
+  title: Store Shift Scheduling API
+  version: 11.0.0
+  description: >
+    API for employee shift wishes, staffing requirements, planning, scheduling,
+    and automated locking via effectiveMoment. Now supports warnings for employees
+    scheduled without a wish (instead of errors).
+
+tags:
+  - name: Shift
+  - name: StaffingRequirements
+  - name: Wishbook
+  - name: Planning
+  - name: Schedule
+  - name: Employee
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    ########################################################
+    # EMPLOYEE + INACTIVE PERIODS
+    ########################################################
+    Employee:
+      type: object
+      properties:
+        employeeId:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [EMPLOYEE, ADMIN]
+        inactivePeriods:
+          type: array
+          items:
+            type: object
+            properties:
+              startDate:
+                type: string
+                format: date
+              endDate:
+                type: string
+                format: date
+              reason:
+                type: string
+
+    ########################################################
+    # SHIFT
+    ########################################################
+    ShiftResponse:
+      type: object
+      properties:
+        shiftId:
+          type: integer
+        name:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        isActive:
+          type: boolean
+
+    ########################################################
+    # STAFFING REQUIREMENTS
+    ########################################################
+    ShiftRequirementItem:
+      type: object
+      properties:
+        shiftId:
+          type: integer
+        requiredEmployees:
+          type: integer
+
+    ShiftRequirementCreateRequest:
+      type: object
+      required: [requirements]
+      properties:
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftRequirementItem'
+
+    ShiftRequirementListResponse:
+      type: object
+      properties:
+        date:
+          type: string
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftRequirementItem'
+
+    ########################################################
+    # WISHBOOK (Single + Bulk)
+    ########################################################
+    WishCreateRequest:
+      type: object
+      required: [employeeId, date, shiftId]
+      properties:
+        employeeId:
+          type: string
+        date:
+          type: string
+          format: date
+        shiftId:
+          type: integer
+
+    WishUpdateRequest:
+      type: object
+      properties:
+        date:
+          type: string
+        shiftId:
+          type: integer
+        isActive:
+          type: boolean
+
+    WishResponse:
+      type: object
+      properties:
+        wishId:
+          type: string
+        employeeId:
+          type: string
+        date:
+          type: string
+        shiftId:
+          type: integer
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    WishBulkCreateRequest:
+      type: object
+      required: [employeeId, wishes]
+      properties:
+        employeeId:
+          type: string
+        wishes:
+          type: array
+          items:
+            type: object
+            required: [date, shiftId]
+            properties:
+              date:
+                type: string
+              shiftId:
+                type: integer
+
+    WishBulkCreateResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              shiftId:
+                type: integer
+              status:
+                type: string
+                enum: [CREATED, UPDATED, SKIPPED_FROZEN, SKIPPED_INACTIVE, ERROR]
+              message:
+                type: string
+
+    ########################################################
+    # PLANNING MODELS (Single + Bulk)
+    ########################################################
+    PlanningAssignRequest:
+      type: object
+      required: [date, assignments]
+      description: >
+        ADMIN ONLY.
+
+        Validation Rules:
+          - Only ADMIN may create or update schedules.
+          - employeeIds count MUST match staffing requirements.
+          - Employees must be UNIQUE within each shift.
+          - Employees must be UNIQUE ACROSS shifts (one shift per day).
+          - Employees must NOT be inactive (inactivePeriods).
+          - Missing wishes produce WARNINGS, NOT errors.
+          - Cannot modify if now >= effectiveMoment → LOCKED.
+      properties:
+        date:
+          type: string
+        effectiveMoment:
+          type: string
+          format: date-time
+        assignments:
+          type: array
+          items:
+            type: object
+            required: [shiftId, employeeIds]
+            properties:
+              shiftId:
+                type: integer
+              employeeIds:
+                type: array
+                items:
+                  type: string
+
+    PlanningAssignResponse:
+      type: object
+      properties:
+        date:
+          type: string
+        effectiveMoment:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [SCHEDULE_PREPARED, SCHEDULE_UPDATED, SCHEDULE_LOCKED]
+        warnings:
+          type: array
+          description: >
+            Contains warnings ONLY for employees missing a wish for the assigned shift/date.
+          items:
+            type: object
+            properties:
+              employeeId:
+                type: string
+              message:
+                type: string
+        assignments:
+          type: array
+          items:
+            type: object
+            properties:
+              shiftId:
+                type: integer
+              employees:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                    role:
+                      type: string
+                      enum: [EMPLOYEE, ADMIN]
+                    createdAt:
+                      type: string
+                      format: date-time
+
+    BulkPlanningAssignRequest:
+      type: object
+      required: [plans]
+      properties:
+        plans:
+          type: array
+          items:
+            type: object
+            required: [date, assignments]
+            properties:
+              date:
+                type: string
+              effectiveMoment:
+                type: string
+                format: date-time
+              assignments:
+                type: array
+                items:
+                  type: object
+                  required: [shiftId, employeeIds]
+                  properties:
+                    shiftId:
+                      type: integer
+                    employeeIds:
+                      type: array
+                      items:
+                        type: string
+
+    BulkPlanningAssignResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              status:
+                type: string
+                enum: [CREATED, UPDATED, SKIPPED_LOCKED, ERROR]
+              warnings:
+                type: array
+                description: Warnings only for missing wishes.
+                items:
+                  type: object
+                  properties:
+                    employeeId:
+                      type: string
+                    message:
+                      type: string
+              assignments:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    shiftId:
+                      type: integer
+                    employees:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          role:
+                            type: string
+                            enum: [EMPLOYEE, ADMIN]
+                          createdAt:
+                            type: string
+                            format: date-time
+              message:
+                type: string
+
+    ########################################################
+    # SCHEDULE VIEW
+    ########################################################
+    ScheduleResponse:
+      type: object
+      properties:
+        date:
+          type: string
+        effectiveMoment:
+          type: string
+          format: date-time
+        shifts:
+          type: array
+          items:
+            type: object
+            properties:
+              shiftId:
+                type: integer
+              employees:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                    role:
+                      type: string
+                      enum: [EMPLOYEE, ADMIN]
+                    createdAt:
+                      type: string
+                      format: date-time
+
+    ########################################################
+    # ERROR
+    ########################################################
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+
+paths:
+
+  ########################################################
+  # SHIFT
+  ########################################################
+  /shifts:
+    get:
+      summary: Get all active shifts
+      tags: [Shift]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftResponse'
+
+  ########################################################
+  # STAFFING REQUIREMENTS
+  ########################################################
+  /shift-requirements/{date}:
+    get:
+      summary: Get staffing requirements
+      tags: [StaffingRequirements]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftRequirementListResponse'
+        "404": { description: "Not found" }
+
+    post:
+      summary: Set staffing requirements
+      tags: [StaffingRequirements]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShiftRequirementCreateRequest'
+      responses:
+        "200": { description: "Saved" }
+        "400": { description: "Invalid input" }
+
+  ########################################################
+  # WISHBOOK
+  ########################################################
+  /wishes:
+    put:
+      summary: Create or update a wish
+      tags: [Wishbook]
+      security:
+        - bearerAuth: []
+      description: >
+        Rules:
+          - Employee must NOT be in inactive periods.
+          - Cannot modify if schedule is frozen.
+          - One wish per date.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WishCreateRequest'
+      responses:
+        "200": { description: "Wish updated" }
+        "201": { description: "Wish created" }
+        "409": { description: "Schedule frozen" }
+        "422":
+          description: "Employee inactive"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      summary: Get wishes by date and shift
+      tags: [Wishbook]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: shiftId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WishResponse'
+
+  /wishes/{wishId}:
+    patch:
+      summary: Update wish
+      tags: [Wishbook]
+      security:
+        - bearerAuth: []
+      description: >
+        Only the creator may update.
+        Cannot update when frozen.
+        Employee must NOT be inactive.
+      parameters:
+        - name: wishId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WishUpdateRequest'
+      responses:
+        "200": { description: "Wish updated" }
+        "403": { description: "Forbidden" }
+        "409": { description: "Frozen" }
+        "422": { description: "Employee inactive" }
+        "404": { description: "Not found" }
+
+  ########################################################
+  # BULK WISH
+  ########################################################
+  /wishes/bulk:
+    post:
+      summary: Bulk wish creation
+      tags: [Wishbook]
+      security:
+        - bearerAuth: []
+      description: >
+        Bulk creation rules:
+          - Skip inactive employees.
+          - Skip frozen dates.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WishBulkCreateRequest'
+      responses:
+        "200":
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishBulkCreateResponse'
+
+  ########################################################
+  # PLANNING — CREATE
+  ########################################################
+  /planning/assign:
+    post:
+      summary: Create schedule (ADMIN only)
+      tags: [Planning]
+      security:
+        - bearerAuth: []
+      description: >
+        Validations:
+          - One employee per day.
+          - Unique employees per shift.
+          - Count must satisfy staffing requirements.
+          - Missing wishes generate warnings.
+          - Inactive employees → ERROR.
+          - Cannot modify when frozen.
+          - Admin-only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanningAssignRequest'
+      responses:
+        "200":
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanningAssignResponse'
+        "409": { description: "Frozen" }
+        "422": { description: "Validation error" }
+
+  ########################################################
+  # PLANNING — UPDATE
+  ########################################################
+  /planning/assign/{date}:
+    patch:
+      summary: Update schedule (ADMIN only)
+      tags: [Planning]
+      security:
+        - bearerAuth: []
+      description: >
+        Same rules as create.
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanningAssignRequest'
+      responses:
+        "200":
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanningAssignResponse'
+        "404": { description: "Not found" }
+        "409": { description: "Frozen" }
+        "422": { description: "Validation error" }
+
+  ########################################################
+  # BULK PLANNING
+  ########################################################
+  /planning/bulk-assign:
+    post:
+      summary: Bulk scheduling (ADMIN only)
+      tags: [Planning]
+      security:
+        - bearerAuth: []
+      description: >
+        Per-date behavior:
+          - Locked → skip with SKIPPED_LOCKED
+          - Valid → CREATE or UPDATE
+          - Missing wishes → warnings
+          - Partial success allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkPlanningAssignRequest'
+      responses:
+        "200":
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkPlanningAssignResponse'
+
+  ########################################################
+  # SCHEDULE VIEW
+  ########################################################
+  /schedule/{date}:
+    get:
+      summary: View schedule
+      tags: [Schedule]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: path
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleResponse'
+        "404": { description: "Not found" }

@@ -1,0 +1,324 @@
+{
+  "info": {
+    "_postman_id": "wishbook-collection-2025",
+    "name": "Shift Scheduling API - Wishbook",
+    "description": "Postman collection for Wishbook (Employee Shift Wishes) - Create, Read, Update operations. Employees can now create wishes for multiple shifts on the same date using the shiftIds array. Note: Wishes are optional preferences; admins can create schedules without employees having wishes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Create Wish - John Doe",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200 || pm.response.code === 201) {",
+              "    var jsonData = pm.response.json();",
+              "    pm.environment.set('wish_id', jsonData.wishId || 'WISH_EMP001_' + new Date().toISOString().split('T')[0]);",
+              "    pm.test('Wish created successfully', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{employee_token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"{{wish_date}}\",\n  \"shiftId\": 1\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/wishes",
+          "host": ["{{base_url}}"],
+          "path": ["wishes"]
+        },
+        "description": "Create a wish for John Doe (EMP001) for a specific date and shift"
+      },
+      "response": []
+    },
+    {
+      "name": "2. Get Own Wishes (Employee)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{employee_token}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/wishes?date={{wish_date}}&shiftId=1",
+          "host": ["{{base_url}}"],
+          "path": ["wishes"],
+          "query": [
+            {
+              "key": "date",
+              "value": "{{wish_date}}"
+            },
+            {
+              "key": "shiftId",
+              "value": "1"
+            }
+          ]
+        },
+        "description": "Employee can only see their own wishes. Cannot specify employeeId in query."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Get All Wishes (Admin Only)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{admin_token}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/wishes?date={{wish_date}}&shiftId=1",
+          "host": ["{{base_url}}"],
+          "path": ["wishes"],
+          "query": [
+            {
+              "key": "date",
+              "value": "{{wish_date}}"
+            },
+            {
+              "key": "shiftId",
+              "value": "1"
+            }
+          ]
+        },
+        "description": "Admin can see all wishes for a date and shift. Can also filter by employeeId parameter."
+      },
+      "response": []
+    },
+    {
+      "name": "3b. Get Wishes by Employee (Admin Only)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{admin_token}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/wishes?date={{wish_date}}&shiftId=1&employeeId=EMP001",
+          "host": ["{{base_url}}"],
+          "path": ["wishes"],
+          "query": [
+            {
+              "key": "date",
+              "value": "{{wish_date}}"
+            },
+            {
+              "key": "shiftId",
+              "value": "1"
+            },
+            {
+              "key": "employeeId",
+              "value": "EMP001"
+            }
+          ]
+        },
+        "description": "Admin can filter wishes by specific employee. Returns only that employee's wishes."
+      },
+      "response": []
+    },
+    {
+      "name": "3c. Employee Cannot View Others Wishes (403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{employee_token}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/wishes?date={{wish_date}}&shiftId=1&employeeId=EMP002",
+          "host": ["{{base_url}}"],
+          "path": ["wishes"],
+          "query": [
+            {
+              "key": "date",
+              "value": "{{wish_date}}"
+            },
+            {
+              "key": "shiftId",
+              "value": "1"
+            },
+            {
+              "key": "employeeId",
+              "value": "EMP002"
+            }
+          ]
+        },
+        "description": "Employee trying to view another employee's wishes will get 403 Forbidden. Only ADMIN can see all wishes."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Update Wish - Change Shift",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{employee_token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"{{wish_date}}\",\n  \"shiftId\": 2,\n  \"isActive\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/wishes/{{wish_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["wishes", "{{wish_id}}"]
+        },
+        "description": "Update an existing wish - change shift from 1 to 2"
+      },
+      "response": []
+    },
+    {
+      "name": "5. Create Wish - Multiple Shifts Same Date",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{employee_token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"{{wish_date}}\",\n  \"shiftIds\": [1, 2]\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/wishes",
+          "host": ["{{base_url}}"],
+          "path": ["wishes"]
+        },
+        "description": "Create wishes for multiple shifts on the same date. Returns array of wishes created."
+      },
+      "response": []
+    },
+    {
+      "name": "6. Bulk Create Wishes - John Doe",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{employee_token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"wishes\": [\n    {\n      \"date\": \"{{wish_date}}\",\n      \"shiftId\": 1\n    },\n    {\n      \"date\": \"2025-12-16\",\n      \"shiftId\": 2\n    },\n    {\n      \"date\": \"2025-12-17\",\n      \"shiftId\": 1\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/wishes/bulk",
+          "host": ["{{base_url}}"],
+          "path": ["wishes", "bulk"]
+        },
+        "description": "Create multiple wishes at once for John Doe"
+      },
+      "response": []
+    },
+    {
+      "name": "7. Deactivate Wish",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{employee_token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"{{wish_date}}\",\n  \"shiftId\": 2,\n  \"isActive\": false\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/wishes/{{wish_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["wishes", "{{wish_id}}"]
+        },
+        "description": "Deactivate a wish by setting isActive to false"
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "employee_token",
+      "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "type": "string"
+    },
+    {
+      "key": "wish_date",
+      "value": "2025-12-15",
+      "type": "string"
+    },
+    {
+      "key": "wish_id",
+      "value": "WISH_EMP001_2025-12-15",
+      "type": "string"
+    }
+  ]
+}
