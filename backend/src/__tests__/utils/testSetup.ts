@@ -2,6 +2,14 @@ import { generateToken } from '../../utils/auth';
 import pool from '../../db/connection';
 import { APIRequestContext } from '@playwright/test';
 
+// Try to import axios, but don't fail if it's not available
+let axios: any;
+try {
+  axios = require('axios');
+} catch (e) {
+  // axios will be undefined if not installed
+}
+
 /**
  * Test Data Setup and Teardown Utilities
  */
@@ -620,4 +628,136 @@ export function attachRequestResponse(
     contentType: 'application/json',
   });
 }
+
+/**
+ * ============================================================================
+ * JEST HTTP REQUEST UTILITIES (using axios or node-fetch)
+ * ============================================================================
+ */
+
+/**
+ * Make a GET request (Jest compatible)
+ */
+export async function jestApiGet(
+  endpoint: string,
+  token: string,
+  params?: Record<string, any>
+): Promise<APIResponse> {
+  try {
+    const response = await axios.get(`http://localhost:3000${endpoint}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      params,
+      validateStatus: () => true,
+    });
+    return {
+      status: response.status,
+      body: response.data,
+    };
+  } catch (error: any) {
+    return {
+      status: error.response?.status || 500,
+      body: { error: error.message },
+    };
+  }
+}
+
+/**
+ * Make a POST request (Jest compatible)
+ */
+export async function jestApiPost(
+  endpoint: string,
+  token: string,
+  body: any
+): Promise<APIResponse> {
+  try {
+    const response = await axios.post(`http://localhost:3000${endpoint}`, body, {
+      headers: { Authorization: `Bearer ${token}` },
+      validateStatus: () => true,
+    });
+    return {
+      status: response.status,
+      body: response.data,
+    };
+  } catch (error: any) {
+    return {
+      status: error.response?.status || 500,
+      body: { error: error.message },
+    };
+  }
+}
+
+/**
+ * Make a PUT request (Jest compatible)
+ */
+export async function jestApiPut(
+  endpoint: string,
+  token: string,
+  body: any
+): Promise<APIResponse> {
+  try {
+    const response = await axios.put(`http://localhost:3000${endpoint}`, body, {
+      headers: { Authorization: `Bearer ${token}` },
+      validateStatus: () => true,
+    });
+    return {
+      status: response.status,
+      body: response.data,
+    };
+  } catch (error: any) {
+    return {
+      status: error.response?.status || 500,
+      body: { error: error.message },
+    };
+  }
+}
+
+/**
+ * Make a PATCH request (Jest compatible)
+ */
+export async function jestApiPatch(
+  endpoint: string,
+  token: string,
+  body: any
+): Promise<APIResponse> {
+  try {
+    const response = await axios.patch(`http://localhost:3000${endpoint}`, body, {
+      headers: { Authorization: `Bearer ${token}` },
+      validateStatus: () => true,
+    });
+    return {
+      status: response.status,
+      body: response.data,
+    };
+  } catch (error: any) {
+    return {
+      status: error.response?.status || 500,
+      body: { error: error.message },
+    };
+  }
+}
+
+/**
+ * Make a DELETE request (Jest compatible)
+ */
+export async function jestApiDelete(
+  endpoint: string,
+  token: string
+): Promise<APIResponse> {
+  try {
+    const response = await axios.delete(`http://localhost:3000${endpoint}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      validateStatus: () => true,
+    });
+    return {
+      status: response.status,
+      body: response.data,
+    };
+  } catch (error: any) {
+    return {
+      status: error.response?.status || 500,
+      body: { error: error.message },
+    };
+  }
+}
+
 
