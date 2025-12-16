@@ -49,6 +49,7 @@ Tests for employee shift preference management:
 - ✓ Admin can retrieve all wishes, employees see only their own
 - ✓ Data validation for dates and shift IDs
 
+
 ### Schedule Service Tests (`src/__tests__/schedule.test.ts` - 14 Tests)
 
 **Authentication & Authorization:**
