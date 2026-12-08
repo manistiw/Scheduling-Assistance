@@ -1,4 +1,4 @@
-# Atoss - Shift Scheduling System
+# Shift Scheduling System
 
 A comprehensive shift scheduling and employee wish management system for supermarket checkout staffing. This project demonstrates a complete implementation of a modern distributed application with role-based access control, automated scheduling, and comprehensive testing.
 
